@@ -33,21 +33,11 @@ public class ChatWidget extends BasePage {
     }
 
     public void waitOpened() {
-        // we don't care about exact provider, just wait a bit until something chat-like appears
-        wait.withTimeout(Duration.ofSeconds(15)).until(d ->
+               wait.withTimeout(Duration.ofSeconds(15)).until(d ->
                 !d.findElements(By.cssSelector("iframe[title*='chat' i],iframe[src*='chat' i],div[role='dialog'],section[role='dialog']")).isEmpty()
         );
     }
 
-    /**
-     * GUARANTEED close:
-     * - click close/minimize in DOM
-     * - click close/minimize inside any chat iframe
-     * - press ESC
-     * - if still visible/blocks -> hide chat overlays via JS
-     *
-     * No waiting for "closed" state (because providers keep DOM alive).
-     */
     public void closeHard() {
         // 1) Try in default content
         tryClickCloseInCurrentContext();
@@ -70,8 +60,6 @@ public class ChatWidget extends BasePage {
             actions.sendKeys(Keys.ESCAPE).perform();
             actions.sendKeys(Keys.ESCAPE).perform();
         } catch (Exception ignored) {}
-
-        // 4) Nuclear option: hide overlays so they never block further steps
         hardHideChatOverlays();
     }
 

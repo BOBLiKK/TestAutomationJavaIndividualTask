@@ -50,7 +50,6 @@ public class DomainSearchPage extends BasePage {
         WebElement action = findFirstClickable(candidates, Duration.ofSeconds(12));
 
         if (action == null) {
-            // 2) Last resort: pick any visible enabled button that looks like CTA
             action = findAnyCtaButton(Duration.ofSeconds(8));
         }
 
@@ -124,7 +123,6 @@ public class DomainSearchPage extends BasePage {
     private void waitForAfterSelection() {
         new WebDriverWait(driver, Duration.ofSeconds(20)).until(d -> {
             String url = d.getCurrentUrl().toLowerCase();
-            // typical transitions
             return url.contains("cart") || url.contains("checkout") || url.contains("basket")
                     || url.contains("configure") || url.contains("order");
         });

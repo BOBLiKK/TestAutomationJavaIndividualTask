@@ -2,7 +2,6 @@ package com.stv.factory.factorypages;
 
 import com.stv.factory.core.BasePage;
 import org.openqa.selenium.*;
-
 import java.time.Duration;
 import java.util.List;
 
@@ -46,22 +45,7 @@ public class HomePage extends BasePage {
     }
 
     public HomePage selectChatNowFromContactMenu() {
-        // sometimes menu opens only after hover; click usually works.
         safeClickAny(chatNow);
-        return this;
-    }
-
-    public HomePage closeSecondTabIfAnyAndStayOnMain(String mainHandle) {
-        // helper if random new tab appears (rare)
-        if (driver.getWindowHandles().size() > 1) {
-            for (String h : driver.getWindowHandles()) {
-                if (!h.equals(mainHandle)) {
-                    driver.switchTo().window(h);
-                    driver.close();
-                }
-            }
-            driver.switchTo().window(mainHandle);
-        }
         return this;
     }
 
@@ -85,32 +69,6 @@ public class HomePage extends BasePage {
         return new LoginPage(driver);
     }
 
-    public SupportCenterPage clickVisitSupportCenter() {
-        safeClickAny(supportCenter);
-        // may open new tab; switch handled in test
-        return new SupportCenterPage(driver);
-    }
-
-    public HomePage clickLogoToReturnHome() {
-        try {
-            safeClickAny(
-                    By.cssSelector("a[aria-label*='InMotion' i]"),
-                    By.cssSelector("a.navbar-brand"),
-                    By.cssSelector("a[href='/']"),
-                    By.cssSelector("a[href='https://www.inmotionhosting.com/']"),
-                    By.xpath("//a[.//img[contains(@alt,'InMotion')]]")
-            );
-            waitForDomReady();
-            return this;
-        } catch (Exception ignored) {
-            // fallback: direct navigation is the most stable approach
-            driver.get("https://www.inmotionhosting.com/");
-            waitForDomReady();
-            return this;
-        }
-    }
-
-
     public PressMediaPage clickNewsInFooter() {
         // Make sure footer is on screen
         scrollToBottom();
@@ -124,8 +82,6 @@ public class HomePage extends BasePage {
         By footerNews3 = By.xpath("//footer//a[contains(translate(normalize-space(.),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'media')]");
         By footerNews4 = By.xpath("//footer//a[contains(translate(normalize-space(.),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'press & media')]");
         By footerNews5 = By.xpath("//footer//a[contains(translate(normalize-space(.),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'blog')]");
-
-        // Also try href patterns (more stable than text)
         By hrefPress = By.cssSelector("footer a[href*='press' i], footer a[href*='media' i]");
         By hrefNews  = By.cssSelector("footer a[href*='news' i]");
         By hrefBlog  = By.cssSelector("footer a[href*='blog' i]");
@@ -218,7 +174,6 @@ public class HomePage extends BasePage {
         return new DomainSearchPage(driver);
     }
 
-    /** helpers inside HomePage (or move to BasePage if you want) */
     private WebElement findFirstVisible(By[] locators, Duration timeout) {
         long end = System.currentTimeMillis() + timeout.toMillis();
         while (System.currentTimeMillis() < end) {
@@ -257,5 +212,4 @@ public class HomePage extends BasePage {
         driver.get(url);
         waitForDomReady();
     }
-
 }

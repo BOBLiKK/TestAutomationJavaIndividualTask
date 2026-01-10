@@ -38,24 +38,9 @@ public abstract class BasePage {
         return wait.until(ExpectedConditions.elementToBeClickable(by));
     }
 
-    protected boolean isDisplayed(By by) {
-        try {
-            return driver.findElement(by).isDisplayed();
-        } catch (NoSuchElementException ex) {
-            return false;
-        }
-    }
-
     protected void click(By by) {
         scrollIntoView(by);
         clickable(by).click();
-    }
-
-    protected void type(By by, String text) {
-        WebElement el = visible(by);
-        scrollIntoView(by);
-        el.clear();
-        el.sendKeys(text);
     }
 
     protected void scrollIntoView(By by) {
@@ -72,11 +57,6 @@ public abstract class BasePage {
 
     public void scrollToTop() {
         ((JavascriptExecutor) driver).executeScript("window.scrollTo(0, 0);");
-    }
-
-    protected void jsClick(By by) {
-        WebElement el = visible(by);
-        ((JavascriptExecutor) driver).executeScript("arguments[0].click();", el);
     }
 
     protected void safeClickAny(By... candidates) {
@@ -104,61 +84,6 @@ public abstract class BasePage {
             }
         }
         throw new NoSuchElementException("None of the locators became visible: " + Arrays.toString(candidates));
-    }
-
-    public String currentUrl() {
-        return driver.getCurrentUrl();
-    }
-
-    public String currentTitle() {
-        return driver.getTitle();
-    }
-
-    protected String currentWindow() {
-        return driver.getWindowHandle();
-    }
-
-    protected List<String> allWindows() {
-        return new ArrayList<>(driver.getWindowHandles());
-    }
-
-    public void switchToNewestTab(String originalHandle) {
-        wait.until(d -> d.getWindowHandles().size() > 1);
-        for (String h : driver.getWindowHandles()) {
-            if (!h.equals(originalHandle)) {
-                driver.switchTo().window(h);
-            }
-        }
-        waitForDomReady();
-    }
-
-    public void closeCurrentTabAndSwitchBack(String originalHandle) {
-        driver.close();
-        driver.switchTo().window(originalHandle);
-        waitForDomReady();
-    }
-
-    protected void sendEsc() {
-        actions.sendKeys(Keys.ESCAPE).perform();
-    }
-
-    protected boolean switchToFirstAvailableFrame(By... frameCandidates) {
-        driver.switchTo().defaultContent();
-        for (By frame : frameCandidates) {
-            try {
-                if (!driver.findElements(frame).isEmpty()) {
-                    WebElement fr = driver.findElement(frame);
-                    wait.until(ExpectedConditions.frameToBeAvailableAndSwitchToIt(fr));
-                    return true;
-                }
-            } catch (Exception ignored) {}
-        }
-        driver.switchTo().defaultContent();
-        return false;
-    }
-
-    protected void backToDefaultContent() {
-        driver.switchTo().defaultContent();
     }
 
     protected void hardHideChatOverlays() {
@@ -213,6 +138,4 @@ public abstract class BasePage {
         driver.switchTo().window(originalHandle);
         waitForDomReady();
     }
-
-
 }

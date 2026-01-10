@@ -130,7 +130,6 @@ public class BasketPage extends BasePage {
     }
 
     public BasketPage assertBasketHasAtLeastOneItem() {
-        // safest check: open cart page and wait for rows OR absence of empty hint
         openBasket();
 
         long end = System.currentTimeMillis() + Duration.ofSeconds(25).toMillis();
