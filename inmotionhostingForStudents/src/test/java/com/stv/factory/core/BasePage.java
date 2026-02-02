@@ -2,12 +2,13 @@ package com.stv.factory.core;
 
 import org.openqa.selenium.*;
 import org.openqa.selenium.interactions.Actions;
+import org.openqa.selenium.support.PageFactory;
 import org.openqa.selenium.support.ui.ExpectedCondition;
 import org.openqa.selenium.support.ui.ExpectedConditions;
 import org.openqa.selenium.support.ui.WebDriverWait;
 
 import java.time.Duration;
-import java.util.*;
+import java.util.Arrays;
 import java.util.NoSuchElementException;
 
 public abstract class BasePage {
@@ -20,6 +21,8 @@ public abstract class BasePage {
         this.driver = driver;
         this.wait = new WebDriverWait(driver, Duration.ofSeconds(15));
         this.actions = new Actions(driver);
+
+        PageFactory.initElements(driver, this);
     }
 
     protected void waitForDomReady() {
@@ -28,10 +31,6 @@ public abstract class BasePage {
                     "complete".equals(((JavascriptExecutor) d).executeScript("return document.readyState")));
         } catch (Exception ignored) {
         }
-    }
-
-    protected WebElement visible(By by) {
-        return wait.until(ExpectedConditions.visibilityOfElementLocated(by));
     }
 
     protected WebElement clickable(By by) {
@@ -46,6 +45,13 @@ public abstract class BasePage {
     protected void scrollIntoView(By by) {
         try {
             WebElement el = driver.findElement(by);
+            ((JavascriptExecutor) driver).executeScript("arguments[0].scrollIntoView({block:'center'});", el);
+        } catch (Exception ignored) {
+        }
+    }
+
+    protected void scrollIntoView(WebElement el) {
+        try {
             ((JavascriptExecutor) driver).executeScript("arguments[0].scrollIntoView({block:'center'});", el);
         } catch (Exception ignored) {
         }
@@ -74,23 +80,10 @@ public abstract class BasePage {
         throw new NoSuchElementException("None of the locators were clickable: " + Arrays.toString(candidates));
     }
 
-    protected WebElement visibleAny(By... candidates) {
-        for (By by : candidates) {
-            try {
-                if (!driver.findElements(by).isEmpty()) {
-                    return visible(by);
-                }
-            } catch (Exception ignored) {
-            }
-        }
-        throw new NoSuchElementException("None of the locators became visible: " + Arrays.toString(candidates));
-    }
-
     protected void hardHideChatOverlays() {
         try {
-            ((org.openqa.selenium.JavascriptExecutor) driver).executeScript(
+            ((JavascriptExecutor) driver).executeScript(
                     """
-                    // Hide typical chat overlays/iframes/dialogs that can block the page
                     const selectors = [
                       "iframe[title*='chat' i]",
                       "iframe[src*='chat' i]",

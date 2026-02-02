@@ -1,19 +1,37 @@
 package com.stv.factory.factorypages;
 
 import com.stv.factory.core.BasePage;
-import org.openqa.selenium.By;
 import org.openqa.selenium.WebDriver;
+import org.openqa.selenium.WebElement;
+import org.openqa.selenium.support.FindBy;
+
+import java.util.List;
 
 public class SupportCenterPage extends BasePage {
 
-    private final By supportTitle = By.xpath("//*[self::h1 or self::h2][contains(translate(normalize-space(.),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'support')]");
-    private final By searchBox = By.cssSelector("input[type='search'], input[placeholder*='Search' i]");
+    @FindBy(xpath = "//*[self::h1 or self::h2][contains(translate(normalize-space(.),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'support')]")
+    private List<WebElement> supportTitle;
+
+    @FindBy(css = "input[type='search'], input[placeholder*='Search' i]")
+    private List<WebElement> searchBox;
 
     public SupportCenterPage(WebDriver driver) {
         super(driver);
     }
 
     public void assertOpenedInNewTab() {
-        visibleAny(supportTitle, searchBox);
+        if (!anyDisplayed(supportTitle) && !anyDisplayed(searchBox)) {
+            throw new AssertionError("Support Center page is not opened: no title/search visible.");
+        }
+    }
+
+    private boolean anyDisplayed(List<WebElement> els) {
+        if (els == null) return false;
+        for (WebElement el : els) {
+            try {
+                if (el != null && el.isDisplayed()) return true;
+            } catch (Exception ignored) {}
+        }
+        return false;
     }
 }
