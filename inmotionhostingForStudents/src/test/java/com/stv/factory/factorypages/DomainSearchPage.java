@@ -2,6 +2,7 @@ package com.stv.factory.factorypages;
 
 import com.stv.factory.core.BasePage;
 import org.openqa.selenium.*;
+import org.openqa.selenium.support.FindBy;
 import org.openqa.selenium.support.ui.ExpectedConditions;
 import org.openqa.selenium.support.ui.WebDriverWait;
 
@@ -10,6 +11,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class DomainSearchPage extends BasePage {
+
+    @FindBy(css = "body")
+    private WebElement body;
 
     public DomainSearchPage(WebDriver driver) {
         super(driver);
@@ -22,10 +26,8 @@ public class DomainSearchPage extends BasePage {
         try { hardHideChatOverlays(); } catch (Exception ignored) {}
         try { acceptCookiesIfPresent(); } catch (Exception ignored) {}
 
-        // 1) Prefer actions inside result rows/cards (buttons/links)
         List<By> candidates = new ArrayList<>();
 
-        // Most common button texts on such flows
         candidates.add(By.xpath("//button[contains(translate(normalize-space(.),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'add')]"));
         candidates.add(By.xpath("//a[contains(translate(normalize-space(.),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'add')]"));
 
@@ -41,17 +43,13 @@ public class DomainSearchPage extends BasePage {
         candidates.add(By.xpath("//button[contains(translate(normalize-space(.),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'get started')]"));
         candidates.add(By.xpath("//a[contains(translate(normalize-space(.),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'get started')]"));
 
-        // Some pages use data-testid / aria-label
         candidates.add(By.cssSelector("button[aria-label*='Add' i]"));
         candidates.add(By.cssSelector("button[aria-label*='Select' i]"));
         candidates.add(By.cssSelector("a[aria-label*='Add' i]"));
         candidates.add(By.cssSelector("a[aria-label*='Select' i]"));
 
         WebElement action = findFirstClickable(candidates, Duration.ofSeconds(12));
-
-        if (action == null) {
-            action = findAnyCtaButton(Duration.ofSeconds(8));
-        }
+        if (action == null) action = findAnyCtaButton(Duration.ofSeconds(8));
 
         if (action == null) {
             throw new TimeoutException("No clickable plan/CTA found on domain results page.");
@@ -59,7 +57,6 @@ public class DomainSearchPage extends BasePage {
 
         safeClick(action);
 
-        // After selection, usually goes to cart/basket/checkout page
         waitForAfterSelection();
         return new BasketPage(driver);
     }
@@ -71,6 +68,10 @@ public class DomainSearchPage extends BasePage {
             try { title = d.getTitle().toLowerCase(); } catch (Exception ignored) {}
             return url.contains("domain") || url.contains("cart") || title.contains("domain");
         });
+
+        // small “page ready” anchor
+        try { new WebDriverWait(driver, Duration.ofSeconds(5)).until(ExpectedConditions.visibilityOf(body)); }
+        catch (Exception ignored) {}
     }
 
     private WebElement findFirstClickable(List<By> locators, Duration timeout) {
@@ -115,7 +116,6 @@ public class DomainSearchPage extends BasePage {
             new WebDriverWait(driver, Duration.ofSeconds(8)).until(ExpectedConditions.elementToBeClickable(el));
             el.click();
         } catch (Exception e) {
-            // JS click fallback (overlays / intercepted click)
             ((JavascriptExecutor) driver).executeScript("arguments[0].click();", el);
         }
     }

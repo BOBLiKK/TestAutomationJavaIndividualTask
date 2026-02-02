@@ -1,17 +1,21 @@
-package com.stv.factory.core;
+package com.stv.bdd.hooks;
 
+import io.cucumber.java.After;
+import io.cucumber.java.Before;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.chrome.ChromeDriver;
-import org.testng.annotations.AfterMethod;
-import org.testng.annotations.BeforeMethod;
 
 import java.time.Duration;
 
-public abstract class BaseFactoryTest {
+public class Hooks {
 
-    protected WebDriver driver;
+    private static WebDriver driver;
 
-    @BeforeMethod
+    public static WebDriver getDriver() {
+        return driver;
+    }
+
+    @Before
     public void setUp() {
         driver = new ChromeDriver();
         driver.manage().timeouts().implicitlyWait(Duration.ofSeconds(0));
@@ -19,8 +23,11 @@ public abstract class BaseFactoryTest {
         driver.manage().window().maximize();
     }
 
-    @AfterMethod(alwaysRun = true)
+    @After
     public void tearDown() {
-        if (driver != null) driver.quit();
+        if (driver != null) {
+            driver.quit();
+            driver = null;
+        }
     }
 }

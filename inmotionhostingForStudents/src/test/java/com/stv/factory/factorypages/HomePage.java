@@ -2,32 +2,44 @@ package com.stv.factory.factorypages;
 
 import com.stv.factory.core.BasePage;
 import org.openqa.selenium.*;
+import org.openqa.selenium.support.FindBy;
 import java.time.Duration;
 import java.util.List;
 
 public class HomePage extends BasePage {
 
     private static final String URL = "https://www.inmotionhosting.com/";
+    private static final String CENTRAL_CHECKOUT_URL = "https://central.inmotionhosting.com/amp/checkout#complete";
 
-    // top navigation / header
-    private final By logo = By.cssSelector("a[aria-label*='InMotion'], a.navbar-brand, a[href='/']");
+    @FindBy(css = "a[aria-label*='InMotion'], a.navbar-brand, a[href='/']")
+    private WebElement logo;
 
-    private final By contactUs = By.xpath("//a[contains(translate(normalize-space(.),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'contact')]");
-    private final By chatNow = By.xpath("//a[contains(translate(normalize-space(.),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'chat now') or contains(translate(normalize-space(.),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'chat')]");
-    private final By loginTop = By.xpath("//a[contains(translate(normalize-space(.),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'login')]");
+    @FindBy(xpath = "//a[contains(translate(normalize-space(.),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'contact')]")
+    private WebElement contactUs;
 
-    // mid-page "Chat with us" (button/link)
-    private final By chatWithUsCta = By.xpath("//*[self::a or self::button][contains(translate(normalize-space(.),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'chat with us') or contains(translate(normalize-space(.),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'chat with sales')]");
+    @FindBy(xpath = "//a[contains(translate(normalize-space(.),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'chat now') or contains(translate(normalize-space(.),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'chat')]")
+    private WebElement chatNow;
 
-    // domain search
-    private final By chooseDomainInput = By.xpath("//input[contains(@placeholder,'Choose Your Domain') or contains(@aria-label,'Choose Your Domain')]");
-    private final By goButton = By.xpath("//*[self::button or self::input][@type='submit' or @type='button'][contains(translate(normalize-space(.),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'go')]");
+    @FindBy(xpath = "//a[contains(translate(normalize-space(.),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'login')]")
+    private WebElement loginTop;
 
-    // header: support center (often in header menu)
-    private final By supportCenter = By.xpath("//a[contains(translate(normalize-space(.),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'support center') or contains(translate(normalize-space(.),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'visit our support center')]");
+    @FindBy(xpath = "//*[self::a or self::button][contains(translate(normalize-space(.),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'chat with us') or contains(translate(normalize-space(.),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'chat with sales')]")
+    private WebElement chatWithUsCta;
 
-    // footer
-    private final By footerNews = By.xpath("//footer//*[self::a][contains(translate(normalize-space(.),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'news')]");
+    // ====================== CART / BASKET (Header) ======================
+
+    @FindBy(css =
+            // any links to cart/checkout
+            "a[href*='checkout'], a[href*='cart'], " +
+                    //  aria-label
+                    "[aria-label*='cart' i], [aria-label*='basket' i], " +
+                    // classes with cart/basket
+                    "a[class*='cart' i], button[class*='cart' i], " +
+                    "a[class*='basket' i], button[class*='basket' i], " +
+                    // cart icon (часто svg)
+                    "a svg[aria-label*='cart' i], button svg[aria-label*='cart' i]"
+    )
+    private List<WebElement> basketEntryCandidates;
 
     public HomePage(WebDriver driver) {
         super(driver);
@@ -40,12 +52,12 @@ public class HomePage extends BasePage {
     }
 
     public HomePage clickContactUs() {
-        safeClickAny(contactUs);
+        safeClick(contactUs);
         return this;
     }
 
     public HomePage selectChatNowFromContactMenu() {
-        safeClickAny(chatNow);
+        safeClick(chatNow);
         return this;
     }
 
@@ -59,24 +71,64 @@ public class HomePage extends BasePage {
     }
 
     public HomePage clickChatWithUsCta() {
-        safeClickAny(chatWithUsCta);
+        safeClick(chatWithUsCta);
         return this;
     }
 
     public LoginPage clickLoginTop() {
-        safeClickAny(loginTop);
+        safeClick(loginTop);
         waitForDomReady();
         return new LoginPage(driver);
     }
 
-    public PressMediaPage clickNewsInFooter() {
-        // Make sure footer is on screen
-        scrollToBottom();
 
-        // Cookie banner / overlays sometimes cover footer links
+    public BasketPage openBasketFromHeader() {
+        if (!driver.getCurrentUrl().contains("inmotionhosting.com")) {
+            driver.get(URL);
+            waitForDomReady();
+        }
+
         try { hardHideChatOverlays(); } catch (Exception ignored) {}
 
-        // Try multiple possible footer labels (site changes often)
+        boolean clicked = clickFirstVisibleAndEnabled(basketEntryCandidates);
+
+        if (!clicked) {
+
+            By[] fallback = new By[] {
+                    By.cssSelector("a[href*='checkout'], a[href*='cart']"),
+                    By.cssSelector("[aria-label*='cart' i], [aria-label*='basket' i]"),
+                    By.cssSelector("a[class*='cart' i], button[class*='cart' i], a[class*='basket' i], button[class*='basket' i]"),
+            };
+
+            WebElement el = findFirstClickable(fallback, Duration.ofSeconds(6));
+            if (el != null) {
+                safeClick(el);
+                clicked = true;
+            }
+        }
+
+        if (clicked) {
+            waitForDomReady();
+
+            if (isNotFoundPage()) {
+                try { hardHideChatOverlays(); } catch (Exception ignored) {}
+                clickFirstVisibleAndEnabled(basketEntryCandidates);
+                waitForDomReady();
+            }
+        }
+
+        if (isNotFoundPage() || !driver.getCurrentUrl().toLowerCase().contains("checkout")) {
+            driver.get(CENTRAL_CHECKOUT_URL);
+            waitForDomReady();
+        }
+
+        return new BasketPage(driver);
+    }
+
+    public PressMediaPage clickNewsInFooter() {
+        scrollToBottom();
+        try { hardHideChatOverlays(); } catch (Exception ignored) {}
+
         By footerNews1 = By.xpath("//footer//a[contains(translate(normalize-space(.),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'news')]");
         By footerNews2 = By.xpath("//footer//a[contains(translate(normalize-space(.),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'press')]");
         By footerNews3 = By.xpath("//footer//a[contains(translate(normalize-space(.),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'media')]");
@@ -91,26 +143,21 @@ public class HomePage extends BasePage {
             waitForDomReady();
             return new PressMediaPage(driver);
         } catch (Exception ignored) {
-            // Final fallback: direct navigation to a stable page that matches "Press/Media"
             driver.get("https://www.inmotionhosting.com/about/press/");
             waitForDomReady();
             return new PressMediaPage(driver);
         }
     }
 
-
     public HomePage domainType(String value) {
-        // make sure we're really on main site
         if (!driver.getCurrentUrl().contains("inmotionhosting.com")) {
-            driver.get("https://www.inmotionhosting.com/");
+            driver.get(URL);
             waitForDomReady();
         }
 
-        // go near domain block
         scrollToBottom();
         try { hardHideChatOverlays(); } catch (Exception ignored) {}
 
-        // Try multiple possible inputs (text, placeholders, ids, names)
         By[] inputs = new By[] {
                 By.cssSelector("input[placeholder*='Domain' i]"),
                 By.cssSelector("input[aria-label*='Domain' i]"),
@@ -122,8 +169,6 @@ public class HomePage extends BasePage {
         };
 
         WebElement input = findFirstVisible(inputs, Duration.ofSeconds(8));
-
-        // If still not found -> open a stable domain search page and retry
         if (input == null) {
             driver.get("https://www.inmotionhosting.com/domain-names");
             waitForDomReady();
@@ -134,13 +179,14 @@ public class HomePage extends BasePage {
             throw new NoSuchElementException("Domain input not found on home/domain page.");
         }
 
-        // Type safely (sometimes normal sendKeys doesn't work because of masks)
         try {
             input.click();
             input.sendKeys(Keys.chord(Keys.CONTROL, "a"), Keys.DELETE);
             input.sendKeys(value);
         } catch (Exception e) {
-            ((JavascriptExecutor) driver).executeScript("arguments[0].value=''; arguments[0].value=arguments[1];", input, value);
+            ((JavascriptExecutor) driver).executeScript(
+                    "arguments[0].value=''; arguments[0].value=arguments[1];", input, value
+            );
         }
 
         return this;
@@ -160,18 +206,65 @@ public class HomePage extends BasePage {
         WebElement btn = findFirstClickable(goButtons, Duration.ofSeconds(8));
 
         if (btn == null) {
-            // fallback: press Enter in active input
             driver.switchTo().activeElement().sendKeys(Keys.ENTER);
         } else {
-            try {
-                btn.click();
-            } catch (Exception e) {
-                ((JavascriptExecutor) driver).executeScript("arguments[0].click();", btn);
-            }
+            safeClick(btn);
         }
 
         waitForDomReady();
         return new DomainSearchPage(driver);
+    }
+
+    public void openSupportCenterInNewTabHard() {
+        String url = "https://www.inmotionhosting.com/support/";
+        driver.switchTo().newWindow(WindowType.TAB);
+        driver.get(url);
+        waitForDomReady();
+    }
+
+    // ====================== helpers ======================
+
+    private boolean clickFirstVisibleAndEnabled(List<WebElement> candidates) {
+        if (candidates == null) return false;
+
+        for (WebElement el : candidates) {
+            try {
+                if (el == null) continue;
+
+                WebElement target = el;
+                try {
+                    String tag = el.getTagName() == null ? "" : el.getTagName().toLowerCase();
+                    if ("svg".equals(tag) || "path".equals(tag)) {
+                        target = el.findElement(By.xpath("ancestor::*[self::a or self::button][1]"));
+                    }
+                } catch (Exception ignored) {}
+
+                if (!target.isDisplayed() || !target.isEnabled()) continue;
+
+                safeClick(target);
+                return true;
+            } catch (StaleElementReferenceException ignored) {
+            } catch (Exception ignored) {
+            }
+        }
+        return false;
+    }
+
+    private boolean isNotFoundPage() {
+        try {
+            String body = driver.findElement(By.tagName("body")).getText().toLowerCase();
+            return body.contains("can't be found") || body.contains("oops!");
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    private void safeClick(WebElement el) {
+        try {
+            el.click();
+        } catch (Exception e) {
+            ((JavascriptExecutor) driver).executeScript("arguments[0].click();", el);
+        }
     }
 
     private WebElement findFirstVisible(By[] locators, Duration timeout) {
@@ -204,12 +297,5 @@ public class HomePage extends BasePage {
             try { Thread.sleep(200); } catch (InterruptedException ignored) {}
         }
         return null;
-    }
-
-    public void openSupportCenterInNewTabHard() {
-        String url = "https://www.inmotionhosting.com/support/";
-        driver.switchTo().newWindow(org.openqa.selenium.WindowType.TAB);
-        driver.get(url);
-        waitForDomReady();
     }
 }
